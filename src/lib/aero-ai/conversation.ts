@@ -27,6 +27,8 @@ const MAX_RECENT_CONTEXT_CHARS = 24_000;
 const MAX_EVIDENCE_CONTEXT_ITEMS = 16;
 const MAX_EVIDENCE_CONTENT_CHARS = 1_200;
 const MAX_TOOL_CALLS_PER_TURN = 1;
+const ANSWER_FROM_RESULTS_INSTRUCTION =
+  'Aero note: the journal search is complete. Answer from the results above and do not search again.';
 const SUMMARY_MAX_CHARS = 2_400;
 
 const journalTool: AeroAiTool = {
@@ -159,6 +161,9 @@ export async function generateAeroAiTurn(
           toolMessages.push(newImages);
         }
       }
+
+      // Gemini ignores tool_choice "none" and may keep searching; this one-round design needs an answer now.
+      toolMessages.push({ role: 'user', content: ANSWER_FROM_RESULTS_INSTRUCTION });
 
       const final = await client.generate(
         { messages: toolMessages },

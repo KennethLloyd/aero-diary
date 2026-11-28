@@ -103,6 +103,10 @@ describe('Aero AI conversation engine', () => {
     );
     expect(requests[0]?.tools?.map(({ name }) => name)).toEqual(['retrieve_journal']);
     expect(requests[1]?.messages.at(-1)).toMatchObject({
+      role: 'user',
+      content: expect.stringContaining('do not search again'),
+    });
+    expect(requests[1]?.messages.at(-2)).toMatchObject({
       role: 'tool',
       tool_call_id: 'call_1',
       content: JSON.stringify({
