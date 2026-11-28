@@ -225,7 +225,7 @@ async function readEventStream(
     }
 
     for (const [position, call] of (delta.tool_calls ?? []).entries()) {
-      const index = call.index ?? position;
+      const index = toolCallIndex(call, position, toolCalls);
       const pending = toolCalls.get(index) ?? { id: '', name: '', arguments: '' };
       if (call.id) pending.id = call.id;
       if (call.extra_content) pending.extraContent = call.extra_content;
@@ -266,6 +266,22 @@ async function readEventStream(
   }
 
   return { content, toolCalls: parsedToolCalls };
+}
+
+function toolCallIndex(
+  call: z.infer<typeof toolCallSchema>,
+  position: number,
+  toolCalls: Map<number, PendingToolCall>,
+): number {
+  if (call.index !== undefined) return call.index;
+  if (!call.id) return toolCalls.size ? toolCalls.size - 1 : position;
+
+  // Gemini omits `index` and streams each parallel call as its own chunk, so its id marks a new call.
+  for (const [index, pending] of toolCalls) {
+    if (pending.id === call.id) return index;
+  }
+
+  return toolCalls.size;
 }
 
 function createReasoningFilter() {

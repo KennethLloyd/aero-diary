@@ -192,6 +192,23 @@ describe('OpenAiCompatibleChatClient', () => {
     expect(keylessInit.headers).toEqual({ 'content-type': 'application/json' });
   });
 
+  it('keeps parallel tool calls apart when the provider streams them without an index', async () => {
+    const chunk = (id: string, query: string) =>
+      `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ id, type: 'function', function: { name: 'retrieve_journal', arguments: JSON.stringify({ query }) } }] } }] })}\n\n`;
+    fetchMock.mockResolvedValue(
+      new Response(chunk('call_1', 'beach') + chunk('call_2', 'sky') + 'data: [DONE]\n\n', {
+        status: 200,
+      }),
+    );
+
+    const result = await client.generate(request, { onText: vi.fn() });
+
+    expect(result.toolCalls).toEqual([
+      { id: 'call_1', name: 'retrieve_journal', arguments: '{"query":"beach"}' },
+      { id: 'call_2', name: 'retrieve_journal', arguments: '{"query":"sky"}' },
+    ]);
+  });
+
   it('returns streamed tool-call signatures unchanged on the follow-up request', async () => {
     const extraContent = { google: { thought_signature: 'opaque-signature' } };
     const events = [
