@@ -21,7 +21,7 @@ describe('OpenAiCompatibleLlmAdapter', () => {
 
     const adapter = new OpenAiCompatibleLlmAdapter({
       baseUrl: 'http://llm.test/v1/',
-      model: 'gpt-5.6-luna',
+      model: 'test-chat-model',
       reasoningEffort: 'medium',
       maxTokens: 16384,
       timeoutMs: 30000,
@@ -40,7 +40,7 @@ describe('OpenAiCompatibleLlmAdapter', () => {
     );
     const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(String(request.body))).toEqual({
-      model: 'gpt-5.6-luna',
+      model: 'test-chat-model',
       messages: [
         { role: 'system', content: 'Revise this entry.' },
         { role: 'user', content: 'I walked beside the water.' },
@@ -82,7 +82,7 @@ describe('OpenAiCompatibleLlmAdapter', () => {
 
     const adapter = new OpenAiCompatibleLlmAdapter({
       baseUrl: 'http://llm.test/v1',
-      model: 'gpt-5.6-luna',
+      model: 'test-chat-model',
       reasoningEffort: 'medium',
       maxTokens: 16384,
       timeoutMs: 30000,
@@ -105,7 +105,7 @@ describe('OpenAiCompatibleLlmAdapter', () => {
 
     const adapter = new OpenAiCompatibleLlmAdapter({
       baseUrl: 'http://llm.test/v1',
-      model: 'gpt-5.6-luna',
+      model: 'test-chat-model',
       reasoningEffort: 'medium',
       maxTokens: 16384,
       timeoutMs: 30000,

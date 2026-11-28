@@ -10,7 +10,7 @@ describe('OpenAiCompatibleChatClient', () => {
   });
 
   const client = new OpenAiCompatibleChatClient({
-    baseUrl: 'http://chatmock.test/v1',
+    baseUrl: 'http://llm.test/v1',
     model: 'local-chat-model',
     reasoningEffort: 'low',
     maxTokens: 2048,
@@ -66,7 +66,7 @@ describe('OpenAiCompatibleChatClient', () => {
     await client.generate({ messages: [{ role: 'user', content }] });
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('http://chatmock.test/v1/chat/completions');
+    expect(url).toBe('http://llm.test/v1/chat/completions');
     expect(JSON.parse(String(init.body)).messages).toEqual([{ role: 'user', content }]);
   });
 
@@ -127,7 +127,7 @@ describe('OpenAiCompatibleChatClient', () => {
     );
 
     const client = new OpenAiCompatibleChatClient({
-      baseUrl: 'http://chatmock.test/v1/',
+      baseUrl: 'http://llm.test/v1/',
       model: 'local-chat-model',
       reasoningEffort: 'medium',
       maxTokens: 4096,
@@ -288,7 +288,7 @@ describe('OpenAiCompatibleChatClient', () => {
       ),
     );
     const client = new OpenAiCompatibleChatClient({
-      baseUrl: 'http://chatmock.test/v1',
+      baseUrl: 'http://llm.test/v1',
       model: 'local-chat-model',
       reasoningEffort: 'low',
       maxTokens: 2048,
@@ -318,7 +318,7 @@ describe('OpenAiCompatibleChatClient', () => {
       ),
     );
     const client = new OpenAiCompatibleChatClient({
-      baseUrl: 'http://chatmock.test/v1',
+      baseUrl: 'http://llm.test/v1',
       model: 'local-chat-model',
       reasoningEffort: 'low',
       maxTokens: 2048,

@@ -50,7 +50,7 @@ describe('Aero AI conversation engine', () => {
         .join('') + 'data: [DONE]\n\n';
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(events));
     const client = new OpenAiCompatibleChatClient({
-      baseUrl: 'http://chatmock.test/v1',
+      baseUrl: 'http://llm.test/v1',
       model: 'local-chat-model',
       reasoningEffort: 'low',
       maxTokens: 2048,
@@ -386,7 +386,7 @@ describe('Aero AI conversation engine', () => {
 
     try {
       const client = new OpenAiCompatibleChatClient({
-        baseUrl: 'http://chatmock.test/v1',
+        baseUrl: 'http://llm.test/v1',
         model: 'local-chat-model',
         reasoningEffort: 'low',
         maxTokens: 2048,
