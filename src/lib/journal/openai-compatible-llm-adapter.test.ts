@@ -10,9 +10,14 @@ describe('OpenAiCompatibleLlmAdapter', () => {
   });
 
   it('translates the provider-neutral request into an OpenAI-compatible payload', async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({
-      choices: [{ message: { content: 'Revised entry.' } }],
-    }), { status: 200 }));
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Revised entry.' } }],
+        }),
+        { status: 200 },
+      ),
+    );
 
     const adapter = new OpenAiCompatibleLlmAdapter({
       baseUrl: 'http://llm.test/v1/',
@@ -22,10 +27,12 @@ describe('OpenAiCompatibleLlmAdapter', () => {
       timeoutMs: 30000,
     });
 
-    await expect(adapter.complete({
-      systemPrompt: 'Revise this entry.',
-      userPrompt: 'I walked beside the water.',
-    })).resolves.toBe('Revised entry.');
+    await expect(
+      adapter.complete({
+        systemPrompt: 'Revise this entry.',
+        userPrompt: 'I walked beside the water.',
+      }),
+    ).resolves.toBe('Revised entry.');
 
     expect(fetchMock).toHaveBeenCalledWith(
       'http://llm.test/v1/chat/completions',
@@ -42,10 +49,36 @@ describe('OpenAiCompatibleLlmAdapter', () => {
       max_tokens: 16384,
     });
   });
+  it('sends a bearer token when an API key is configured', async () => {
+    fetchMock.mockResolvedValue(Response.json({ choices: [{ message: { content: 'Revised.' } }] }));
+    const adapter = new OpenAiCompatibleLlmAdapter({
+      baseUrl: 'http://gemini.test/v1beta/openai/',
+      apiKey: 'test-key',
+      model: 'gemini-test',
+      reasoningEffort: 'high',
+      maxTokens: 16384,
+      timeoutMs: 30000,
+    });
+
+    await adapter.complete({ systemPrompt: 'Revise.', userPrompt: 'Draft.' });
+
+    const [url, request] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('http://gemini.test/v1beta/openai/chat/completions');
+    expect(request.headers).toEqual({
+      'content-type': 'application/json',
+      authorization: 'Bearer test-key',
+    });
+  });
+
   it('requests native JSON output when the request requires it', async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({
-      choices: [{ message: { content: '{"activityIds":[]}' } }],
-    }), { status: 200 }));
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: '{"activityIds":[]}' } }],
+        }),
+        { status: 200 },
+      ),
+    );
 
     const adapter = new OpenAiCompatibleLlmAdapter({
       baseUrl: 'http://llm.test/v1',
@@ -78,9 +111,11 @@ describe('OpenAiCompatibleLlmAdapter', () => {
       timeoutMs: 30000,
     });
 
-    await expect(adapter.complete({
-      systemPrompt: 'Revise this entry.',
-      userPrompt: 'Draft.',
-    })).rejects.toThrow('LLM request failed with status 503.');
+    await expect(
+      adapter.complete({
+        systemPrompt: 'Revise this entry.',
+        userPrompt: 'Draft.',
+      }),
+    ).rejects.toThrow('LLM request failed with status 503.');
   });
 });

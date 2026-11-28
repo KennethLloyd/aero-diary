@@ -164,6 +164,99 @@ describe('OpenAiCompatibleChatClient', () => {
     });
   });
 
+  it('sends a bearer token only when an API key is configured', async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ choices: [{ message: { content: 'Hi.' } }] }),
+    );
+    const keyedClient = new OpenAiCompatibleChatClient({
+      baseUrl: 'http://gemini.test/v1beta/openai/',
+      apiKey: 'test-key',
+      model: 'gemini-test',
+      reasoningEffort: 'high',
+      maxTokens: 2048,
+      timeoutMs: 10_000,
+    });
+
+    await keyedClient.generate(request);
+    await client.generate(request);
+
+    const [[keyedUrl, keyedInit], [, keylessInit]] = fetchMock.mock.calls as [
+      string,
+      RequestInit,
+    ][];
+    expect(keyedUrl).toBe('http://gemini.test/v1beta/openai/chat/completions');
+    expect(keyedInit.headers).toEqual({
+      'content-type': 'application/json',
+      authorization: 'Bearer test-key',
+    });
+    expect(keylessInit.headers).toEqual({ 'content-type': 'application/json' });
+  });
+
+  it('returns streamed tool-call signatures unchanged on the follow-up request', async () => {
+    const extraContent = { google: { thought_signature: 'opaque-signature' } };
+    const events = [
+      `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_1', extra_content: extraContent, function: { name: 'retrieve_journal', arguments: '{"query":"hiking"}' } }] } }] })}\n\n`,
+      'data: [DONE]\n\n',
+    ];
+    fetchMock.mockResolvedValueOnce(new Response(events.join(''), { status: 200 }));
+
+    const first = await client.generate(request, { onText: vi.fn() });
+
+    expect(first.toolCalls).toEqual([
+      { id: 'call_1', name: 'retrieve_journal', arguments: '{"query":"hiking"}', extraContent },
+    ]);
+
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ choices: [{ message: { content: 'You hiked.' } }] }),
+    );
+
+    await client.generate({
+      messages: [
+        ...request.messages,
+        { role: 'assistant', content: null, tool_calls: first.toolCalls },
+        { role: 'tool', tool_call_id: 'call_1', content: '{"matches":[]}' },
+      ],
+    });
+
+    const [, followUp] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(String(followUp.body)).messages[1].tool_calls).toEqual([
+      {
+        id: 'call_1',
+        type: 'function',
+        function: { name: 'retrieve_journal', arguments: '{"query":"hiking"}' },
+        extra_content: extraContent,
+      },
+    ]);
+  });
+
+  it('keeps tool-call signatures from completed responses', async () => {
+    const extraContent = { google: { thought_signature: 'opaque-signature' } };
+    fetchMock.mockResolvedValue(
+      Response.json({
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [
+                {
+                  id: 'call_1',
+                  extra_content: extraContent,
+                  function: { name: 'retrieve_journal', arguments: '{}' },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+
+    const result = await client.generate(request);
+
+    expect(result.toolCalls).toEqual([
+      { id: 'call_1', name: 'retrieve_journal', arguments: '{}', extraContent },
+    ]);
+  });
+
   it('rejects streamed text when the provider closes before its completion marker', async () => {
     const event = `data: ${JSON.stringify({ choices: [{ delta: { content: 'A partial answer.' } }] })}\n\n`;
     fetchMock.mockResolvedValue(
