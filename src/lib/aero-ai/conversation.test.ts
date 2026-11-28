@@ -69,6 +69,39 @@ describe('Aero AI conversation engine', () => {
     }
   });
 
+  it('answers each parallel journal search with its own matches', async () => {
+    const hike = {
+      entryId: 'cm123456789012345678901234',
+      journalDate: '2026-08-21',
+      mood: 'GOOD',
+      content: 'I hiked with Sam.',
+      score: 0.78,
+    };
+    const beach = { ...hike, entryId: 'cm223456789012345678901234', content: 'Beach day.' };
+    mocks.retrieveJournalMemoryForUser
+      .mockResolvedValueOnce([hike])
+      .mockResolvedValueOnce([beach, hike]);
+    const requests: AeroAiChatRequest[] = [];
+    const client = recordingClient(requests, [
+      {
+        content: '',
+        toolCalls: [
+          { id: 'call_1', name: 'retrieve_journal', arguments: '{"query":"hike"}' },
+          { id: 'call_2', name: 'retrieve_journal', arguments: '{"query":"beach"}' },
+        ],
+      },
+      { content: 'You hiked and went to the beach.', toolCalls: [] },
+    ]);
+
+    await generateAeroAiTurn('owner-id', reservation(), { client });
+
+    const toolResults = requests[1]?.messages.filter((message) => message.role === 'tool') ?? [];
+    expect(toolResults.map((message) => JSON.parse(message.content).matches.length)).toEqual([
+      1, 2,
+    ]);
+    expect(mocks.finishTurn.mock.calls[0]?.[3]).toHaveLength(2);
+  });
+
   it('uses one validated journal tool call internally and saves its evidence with the completed reply', async () => {
     const evidence = {
       entryId: 'cm123456789012345678901234',
@@ -103,6 +136,10 @@ describe('Aero AI conversation engine', () => {
     );
     expect(requests[0]?.tools?.map(({ name }) => name)).toEqual(['retrieve_journal']);
     expect(requests[1]?.messages.at(-1)).toMatchObject({
+      role: 'user',
+      content: expect.stringContaining('do not search again'),
+    });
+    expect(requests[1]?.messages.at(-2)).toMatchObject({
       role: 'tool',
       tool_call_id: 'call_1',
       content: JSON.stringify({
