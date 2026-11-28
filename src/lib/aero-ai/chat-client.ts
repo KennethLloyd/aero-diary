@@ -13,6 +13,8 @@ export type AeroAiToolCall = {
   id: string;
   name: string;
   arguments: string;
+  // Opaque provider data, such as Gemini thought signatures, that must be sent back unchanged.
+  extraContent?: Record<string, unknown>;
 };
 
 export type AeroAiTool = {
