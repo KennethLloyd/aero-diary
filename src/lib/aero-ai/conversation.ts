@@ -26,7 +26,8 @@ const MAX_RECENT_TURNS = 12;
 const MAX_RECENT_CONTEXT_CHARS = 24_000;
 const MAX_EVIDENCE_CONTEXT_ITEMS = 16;
 const MAX_EVIDENCE_CONTENT_CHARS = 1_200;
-const MAX_TOOL_CALLS_PER_TURN = 1;
+// Gemini often runs a few searches in parallel within its single search round.
+const MAX_TOOL_CALLS_PER_TURN = 3;
 const ANSWER_FROM_RESULTS_INSTRUCTION =
   'Aero note: the journal search is complete. Answer from the results above and do not search again.';
 const SUMMARY_MAX_CHARS = 2_400;
@@ -127,9 +128,15 @@ export async function generateAeroAiTurn(
             result = { unavailable: true };
           } else {
             try {
-              newEvidence.push(...(await retrieveJournalMemoryForUser(userId, parsed, signal)));
+              const matches = await retrieveJournalMemoryForUser(userId, parsed, signal);
+
+              for (const match of matches) {
+                if (!newEvidence.some(({ entryId }) => entryId === match.entryId))
+                  newEvidence.push(match);
+              }
+
               result = {
-                matches: newEvidence.map(({ entryId, journalDate, mood, content, sources }) => ({
+                matches: matches.map(({ entryId, journalDate, mood, content, sources }) => ({
                   entryId,
                   journalDate,
                   mood,
