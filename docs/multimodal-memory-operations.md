@@ -23,9 +23,9 @@ selection still applies to the grouped entries.
 
 When retrieval and vision are enabled, Aero rechecks current-user ownership,
 privately downloads and normalizes at most three matched photos, and sends JPEG
-data URLs through the existing ChatMock chat endpoint. Luna receives actual image
+data URLs through the configured OpenAI-compatible chat endpoint. Aero AI receives actual image
 bytes, not private Drive links or vectors. Failed/missing photos leave text evidence
-available, and Luna is instructed not to invent visual details. Follow-ups reuse
+available, and Aero AI is instructed not to invent visual details. Follow-ups reuse
 safe photo/entry references from the latest retrieval, preserving its ranking, and
 recheck ownership/source state before sending freshly downloaded images. Image
 payloads never enter chat evidence storage or summaries.
@@ -119,7 +119,7 @@ scanned or scheduled by an ordinary edit.
 Keep `PHOTO_INDEXING_ENABLED=false`, `PHOTO_MEMORY_ENABLED=false`, and
 `PHOTO_VISION_ENABLED=false` until their respective later validation steps are
 approved. These controls separate background inference, vector retrieval, and image
-forwarding to Luna. Enabling them does not enqueue historical work. For bulk work,
+forwarding to Aero AI. Enabling them does not enqueue historical work. For bulk work,
 stop the photo worker between bounded pages; durable jobs remain queued for resume.
 Stopping it does not guarantee an in-flight Ollama computation stops. Do not restart
 Ollama automatically after a timeout or immediately retry stalled inference.
@@ -219,7 +219,7 @@ workers. No production secrets, model files, services, or networking are changed
 After photo restoration and independent operational approval: deploy with photo
 controls off, run a text canary, verify text retrieval, rebuild text in bounded
 pages, and verify every page against the new model/version. Then canary photos,
-verify visual retrieval and Luna's actual image reasoning, and gradually index
+verify visual retrieval and Aero AI's actual image reasoning, and gradually index
 approved photo pages. Enable retrieval/vision only after that evidence is accepted.
 
 The old EmbeddingGemma model setting and old generation rows become obsolete after
